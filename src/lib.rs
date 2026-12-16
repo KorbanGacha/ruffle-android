@@ -303,7 +303,7 @@ async fn run(app: AndroidApp) {
                                     )
                                     .unwrap()
                                 };
-                                let movie_url = Url::parse("file://movie.swf").unwrap();
+                                let movie_url = Url::parse("https://game.aq.com/game /gamefiles/Loader4.swf").unwrap();
                                 let player_id = PlayerId::new();
 
                                 let future_spawner = AndroidExecutor {
@@ -355,7 +355,242 @@ async fn run(app: AndroidApp) {
                                         context.set_root_movie(movie);
                                     });
                                 } else {
-                                    player_lock.fetch_root_movie(url, Vec::new(), Box::new(|_| {}))
+                                    player_lock.vec![("base".to_string(), "https://game.aq.com/game/gamefiles/".to_string()), ("allowNetworking".to_string(), "all".to_string())], Box::new(|_| {}))
+                                }
+                                player_lock.set_is_playing(true); // Desktop player will auto-play.
+
+                                player_lock.set_letterbox(ruffle_core::config::Letterbox::On);
+
+                                player_lock.set_viewport_dimensions(dimensions);
+
+                                last_frame_time = Instant::now();
+                                next_frame_time = Some(Instant::now());
+
+                                log::info!("MOVIE STARTED");
+                            }
+                        }
+                        MainEvent::TerminateWindow { .. }  => {
+                            let player = &playerbox.as_ref().unwrap().player;
+                            let mut player_lock = player.lock().unwrap();
+                            player_lock.set_is_playing(false);
+                        }
+                        MainEvent::InputAvailable => {
+                            if let Ok(mut inputs) = app.input_events_iter() {
+                                while inputs.next(|input| match input {
+                                    InputEvent::MotionEvent(event) => {
+                                        let window = native_window.as_ref().unwrap();
+                                        let pointer = event.pointer_index();
+                                        let pointer = event.pointer_at_index(pointer);
+                                        let coords: (i32, i32) = get_loc_in_window(&app);
+                                        let mut x = pointer.x() as f64 - coords.0 as f64;
+                                        let mut y = pointer.y() as f64 - coords.1 as f64;
+                                        let view_size = get_view_size(&app).unwrap();
+                                        x = x * window.width() as f64 / view_size.0 as f64;
+                                        y = y * window.height() as f64 / view_size.1 as f64;
+                                        let ruffle_event = match event.action() {
+                                            MotionAction::Down | MotionAction::PointerDown | MotionAction::ButtonPress => {
+                                                PlayerEvent::MouseDown {
+                                                    x,
+                                                    y,
+                                                    button: MouseButton::Left, // TODO
+                                                    index: None, // TODO
+                                                }
+                                            }
+                                            MotionAction::Up | MotionAction::PointerUp | MotionAction::ButtonRelease => {
+                                                PlayerEvent::MouseUp {
+                                                    x,
+                                                    y,
+                                                    button: MouseButton::Left, // TODO
+                                                }
+                                            }
+                                            MotionAction::Move => PlayerEvent::MouseMove { x, y },
+                                            _ => return InputStatus::Unhandled,
+                                        };
+
+                                                                if let Some(player) = playerbox.as_ref() {
+                                let mut player_lock = player.player.lock().unwrap();
+                                player_lock.flush_shared_objects();
+                            }
+                            quit = true;
+                        }
+                        MainEvent::WindowResized { .. } => {
+                            if let Some(player) = playerbox.as_ref() {
+                                let mut player_lock = player.player.lock().unwrap();
+                                let window = native_window
+                                    .as_ref()
+                                    .expect("native_window should be Some for a WindowResized");
+                                log::info!(
+                                    "WindowResized: {} x {}",
+                                    window.width(),
+                                    window.height()
+                                );
+                                let viewport_scale_factor = app
+                                    .config()
+                                    .density()
+                                    .map(|dpi| dpi as f64 / 160.0)
+                                    .unwrap_or(1.0);
+                                let dimensions = ViewportDimensions {
+                                    width: window.width() as u32,
+                                    height: window.height() as u32,
+                                    scale_factor: viewport_scale_factor,
+                                };
+                                player_lock.set_viewport_dimensions(dimensions);
+                                needs_redraw = true;
+                            }
+                        }
+                        MainEvent::Resume { .. } => {
+                            if let Some(player) = playerbox.as_ref() {
+                                if let Some(window) = native_window.as_ref() {
+                                    // [NA] For some reason we can get negative sizes during a resume...
+                                    if window.width() > 0 && window.height() > 0 {
+                                        unsafe {
+                                            let mut player = player
+                                                .player
+                                                .lock()
+                                                .unwrap();
+
+                                            let renderer = <dyn Any>::downcast_mut::<WgpuRenderBackend<SwapChainTarget>>(
+                                                player.renderer_mut(),
+                                            )
+                                            .unwrap();
+
+                                            renderer.recreate_surface_unsafe(
+                                                wgpu::SurfaceTargetUnsafe::RawHandle {
+                                                    raw_display_handle:
+                                                        Some(RawDisplayHandle::Android(
+                                                            AndroidDisplayHandle::new(),
+                                                        )),
+                                                    raw_window_handle: window
+                                                        .window_handle()
+                                                        .unwrap()
+                                                        .into(),
+                                                },
+                                                (window.width() as u32, window.height() as u32),
+                                            )
+                                            .unwrap();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        MainEvent::InitWindow { .. } => {
+                            native_window = app.native_window();
+                            let window = native_window
+                                .as_ref()
+                                .expect("native_window should be Some after InitWindow");
+                            let viewport_scale_factor = app
+                                .config()
+                                .density()
+                                .map(|dpi| dpi as f64 / 160.0)
+                                .unwrap_or(1.0);
+                            let dimensions = ViewportDimensions {
+                                width: window.width() as u32,
+                                height: window.height() as u32,
+                                scale_factor: viewport_scale_factor,
+                            };
+                            log::info!(
+                                "Init window: {} x {} (is existing: {})",
+                                window.width(),
+                                window.height(),
+                                playerbox.is_some()
+                            );
+
+                            if let Some(activeplayer) = &playerbox {
+                                let mut player_lock = activeplayer.player.lock().unwrap();
+                                unsafe {
+                                    let renderer = <dyn Any>::downcast_mut::<WgpuRenderBackend<SwapChainTarget>>(
+                                        player_lock.renderer_mut(),
+                                    )
+                                    .unwrap();
+
+                                    renderer.recreate_surface_unsafe(
+                                        wgpu::SurfaceTargetUnsafe::RawHandle {
+                                            raw_display_handle: Some(RawDisplayHandle::Android(
+                                                AndroidDisplayHandle::new(),
+                                            )),
+                                            raw_window_handle: window
+                                                .window_handle()
+                                                .unwrap()
+                                                .into(),
+                                        },
+                                        (window.width() as u32, window.height() as u32),
+                                    )
+                                    .unwrap();
+                                }
+                                player_lock.set_is_playing(true);
+                            } else {
+                                let renderer = unsafe {
+                                    // TODO: make this take an Arc<Window> instead?
+                                    WgpuRenderBackend::for_window_unsafe(
+                                        wgpu::SurfaceTargetUnsafe::RawHandle {
+                                            raw_display_handle: Some(RawDisplayHandle::Android(
+                                                AndroidDisplayHandle::new(),
+                                            )),
+                                            raw_window_handle: window
+                                                .window_handle()
+                                                .unwrap()
+                                                .into(),
+                                        },
+                                        (dimensions.width, dimensions.height),
+                                        wgpu::Backends::GL,
+                                        wgpu::PowerPreference::HighPerformance,
+                                        None,
+                                    )
+                                    .unwrap()
+                                };
+                                let movie_url = Url::parse("https://game.aq.com/game /gamefiles/Loader4.swf").unwrap();
+                                let player_id = PlayerId::new();
+
+                                let future_spawner = AndroidExecutor {
+                                    event_loop: sender.clone(),
+                                    player_id,
+                                };
+
+                                let navigator = ExternalNavigatorBackend::new(
+                                    movie_url.clone(),
+                                    None,
+                                    None,
+                                    future_spawner,
+                                    None,
+                                    true,
+                                    Default::default(),
+                                    ruffle_core::backend::navigator::SocketMode::Allow,
+                                    Rc::new(PlayingContent::DirectFile(ContentDescriptor::new_remote(movie_url))),
+                                    AndroidNavigatorInterface,
+                                );
+
+                                playerbox = Some(ActivePlayer {
+                                    id: player_id,
+                                    player: PlayerBuilder::new()
+                                            .with_renderer(renderer)
+                                            .with_audio(AAudioAudioBackend::new().unwrap())
+                                            .with_storage(Box::new(DiskStorageBackend::new(android_storage_dir.clone())))
+                                            .with_navigator(navigator)
+                                            .with_log(FileLogBackend::new(trace_output.as_deref()))
+                                            .with_video(
+                                                ruffle_video_software::backend::SoftwareVideoBackend::new(),
+                                            )
+                                        .build(),
+                                    }
+                                );
+
+                                let player = &playerbox.as_ref().unwrap().player;
+                                let mut player_lock = player.lock().unwrap();
+                                let (url, bytes) = with_activity(&app, |env, activity| {
+                                    (
+                                        JavaInterface::get_swf_uri(env, activity),
+                                        JavaInterface::get_swf_bytes(env, activity),
+                                    )
+                                })
+                                .unwrap();
+
+                                if let Some(bytes) = bytes {
+                                    let movie = SwfMovieData::from_data(&bytes, url, None, None).unwrap();
+                                    player_lock.mutate_with_update_context(|context| {
+                                        context.set_root_movie(movie);
+                                    });
+                                } else {
+                                    player_lock.vec![("base".to_string(), "https://game.aq.com/game/gamefiles/".to_string()), ("allowNetworking".to_string(), "all".to_string())], Box::new(|_| {}))
                                 }
                                 player_lock.set_is_playing(true); // Desktop player will auto-play.
 
