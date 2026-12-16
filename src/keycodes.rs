@@ -153,7 +153,77 @@ pub fn android_key_event_to_ruffle_key_descriptor(android: &KeyEvent) -> Option<
     })
 }
 
+
+/// PhysicalKey yang masuk akal untuk satu karakter (huruf, digit, simbol).
+fn physical_key_for_char(c: char) -> PhysicalKey {
+    match c {
+        'a' | 'A' => PhysicalKey::KeyA,
+        'b' | 'B' => PhysicalKey::KeyB,
+        'c' | 'C' => PhysicalKey::KeyC,
+        'd' | 'D' => PhysicalKey::KeyD,
+        'e' | 'E' => PhysicalKey::KeyE,
+        'f' | 'F' => PhysicalKey::KeyF,
+        'g' | 'G' => PhysicalKey::KeyG,
+        'h' | 'H' => PhysicalKey::KeyH,
+        'i' | 'I' => PhysicalKey::KeyI,
+        'j' | 'J' => PhysicalKey::KeyJ,
+        'k' | 'K' => PhysicalKey::KeyK,
+        'l' | 'L' => PhysicalKey::KeyL,
+        'm' | 'M' => PhysicalKey::KeyM,
+        'n' | 'N' => PhysicalKey::KeyN,
+        'o' | 'O' => PhysicalKey::KeyO,
+        'p' | 'P' => PhysicalKey::KeyP,
+        'q' | 'Q' => PhysicalKey::KeyQ,
+        'r' | 'R' => PhysicalKey::KeyR,
+        's' | 'S' => PhysicalKey::KeyS,
+        't' | 'T' => PhysicalKey::KeyT,
+        'u' | 'U' => PhysicalKey::KeyU,
+        'v' | 'V' => PhysicalKey::KeyV,
+        'w' | 'W' => PhysicalKey::KeyW,
+        'x' | 'X' => PhysicalKey::KeyX,
+        'y' | 'Y' => PhysicalKey::KeyY,
+        'z' | 'Z' => PhysicalKey::KeyZ,
+        '0' | ')' => PhysicalKey::Digit0,
+        '1' | '!' => PhysicalKey::Digit1,
+        '2' | '@' => PhysicalKey::Digit2,
+        '3' | '#' => PhysicalKey::Digit3,
+        '4' | '$' => PhysicalKey::Digit4,
+        '5' | '%' => PhysicalKey::Digit5,
+        '6' | '^' => PhysicalKey::Digit6,
+        '7' | '&' => PhysicalKey::Digit7,
+        '8' | '*' => PhysicalKey::Digit8,
+        '9' | '(' => PhysicalKey::Digit9,
+        '`' | '~' => PhysicalKey::Backquote,
+        '-' | '_' => PhysicalKey::Minus,
+        '=' | '+' => PhysicalKey::Equal,
+        '[' | '{' => PhysicalKey::BracketLeft,
+        ']' | '}' => PhysicalKey::BracketRight,
+        '\\' | '|' => PhysicalKey::Backslash,
+        ';' | ':' => PhysicalKey::Semicolon,
+        '\'' | '"' => PhysicalKey::Quote,
+        ',' | '<' => PhysicalKey::Comma,
+        '.' | '>' => PhysicalKey::Period,
+        '/' | '?' => PhysicalKey::Slash,
+        ' ' => PhysicalKey::Space,
+        _ => PhysicalKey::Unknown,
+    }
+}
+
 pub fn key_tag_to_key_descriptor(tag: &str) -> Option<KeyDescriptor> {
+    // Tag khusus "CHAR:<karakter>": karakter dibawa apa adanya, termasuk
+    // kapital. Perlu karena match eksplisit "A".."Z" di bawah logical-nya
+    // huruf kecil dan mengalahkan fallback satu karakter.
+    if let Some(rest) = tag.strip_prefix("CHAR:") {
+        let mut chars = rest.chars();
+        return match (chars.next(), chars.next()) {
+            (Some(c), None) => Some(KeyDescriptor {
+                physical_key: physical_key_for_char(c),
+                logical_key: LogicalKey::Character(c),
+                key_location: KeyLocation::Standard,
+            }),
+            _ => None,
+        };
+    }
     match tag {
         "A" => Some(KeyDescriptor {
             physical_key: PhysicalKey::KeyA,
@@ -387,30 +457,7 @@ pub fn key_tag_to_key_descriptor(tag: &str) -> Option<KeyDescriptor> {
             let mut chars = tag.chars();
             match (chars.next(), chars.next()) {
                 (Some(c), None) => Some(KeyDescriptor {
-                    physical_key: match c {
-                        '`' | '~' => PhysicalKey::Backquote,
-                        '-' | '_' => PhysicalKey::Minus,
-                        '=' | '+' => PhysicalKey::Equal,
-                        '[' | '{' => PhysicalKey::BracketLeft,
-                        ']' | '}' => PhysicalKey::BracketRight,
-                        '\\' | '|' => PhysicalKey::Backslash,
-                        ';' | ':' => PhysicalKey::Semicolon,
-                        '\'' | '"' => PhysicalKey::Quote,
-                        ',' | '<' => PhysicalKey::Comma,
-                        '.' | '>' => PhysicalKey::Period,
-                        '/' | '?' => PhysicalKey::Slash,
-                        '!' => PhysicalKey::Digit1,
-                        '@' => PhysicalKey::Digit2,
-                        '#' => PhysicalKey::Digit3,
-                        '$' => PhysicalKey::Digit4,
-                        '%' => PhysicalKey::Digit5,
-                        '^' => PhysicalKey::Digit6,
-                        '&' => PhysicalKey::Digit7,
-                        '*' => PhysicalKey::Digit8,
-                        '(' => PhysicalKey::Digit9,
-                        ')' => PhysicalKey::Digit0,
-                        _ => PhysicalKey::Unknown,
-                    },
+                    physical_key: physical_key_for_char(c),
                     logical_key: LogicalKey::Character(c),
                     key_location: KeyLocation::Standard,
                 }),
