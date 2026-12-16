@@ -350,7 +350,7 @@ async fn run(app: AndroidApp) {
                                 .unwrap();
 
                                 if let Some(bytes) = bytes {
-                                    let movie = SwfMovieData::from_data(&bytes, "https://game.aq.com/game/gamefiles/grimlite-rev.swf".to_string(), None, None).unwrap();
+                                    let movie = SwfMovieData::from_data(&bytes, "https://game.aq.com/game/gamefiles/Game4000r10.swf?sURL=https://game.aq.com/game/&loginURL=https://game.aq.com/game/api/login/now&sTitle=Frostval%202026!&sBG=Generic2.swf&sVersion=R0048&isWeb=false&isEU=false&doSignup=false".to_string(), None, None).unwrap();
                                     player_lock.mutate_with_update_context(|context| {
                                         context.set_root_movie(movie);
                                     });
