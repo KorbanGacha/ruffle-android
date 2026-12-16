@@ -471,9 +471,9 @@ async fn run(app: AndroidApp) {
             },
         );
 
-        match receiver.try_recv() {
-            Err(_) => {}
-            Ok(RuffleEvent::TaskPoll(task)) => {
+        while let Ok(event) = receiver.try_recv() {
+        match event {
+            RuffleEvent::TaskPoll(task) => {
                 // Only run the task if it matches our current player;
                 // otherwise it is stale, and should be cancelled (which
                 // happens implicitly on drop).
@@ -483,10 +483,10 @@ async fn run(app: AndroidApp) {
                     }
                 }
             }
-            Ok(RuffleEvent::VirtualKeyEvent {
+            RuffleEvent::VirtualKeyEvent {
                 down,
                 key_descriptor,
-            }) => {
+            } => {
                 if let Some(player) = playerbox.as_ref() {
                     let event = if down {
                         PlayerEvent::KeyDown {
@@ -508,7 +508,7 @@ async fn run(app: AndroidApp) {
                     }
                 }
             }
-            Ok(RuffleEvent::RunContextMenuCallback(index)) => {
+            RuffleEvent::RunContextMenuCallback(index) => {
                 if let Some(player) = playerbox.as_ref() {
                     player
                         .player
@@ -517,12 +517,12 @@ async fn run(app: AndroidApp) {
                         .run_context_menu_callback(index);
                 }
             }
-            Ok(RuffleEvent::ClearContextMenu) => {
+            RuffleEvent::ClearContextMenu => {
                 if let Some(player) = playerbox.as_ref() {
                     player.player.lock().unwrap().clear_custom_menu_items();
                 }
             }
-            Ok(RuffleEvent::RequestContextMenu) => {
+            RuffleEvent::RequestContextMenu => {
                 if let Some(player) = playerbox.as_ref() {
                     log::warn!("preparing context menu!");
                     let items = player.player.lock().unwrap().prepare_context_menu();
@@ -532,6 +532,7 @@ async fn run(app: AndroidApp) {
                     .unwrap();
                 }
             }
+        }
         }
 
         let new_time = Instant::now();
