@@ -317,7 +317,7 @@ async fn run(app: AndroidApp) {
                                     None,
                                     future_spawner,
                                     None,
-                                    true,
+                                    false,
                                     Default::default(),
                                     ruffle_core::backend::navigator::SocketMode::Allow,
                                     Rc::new(PlayingContent::DirectFile(ContentDescriptor::new_remote(movie_url))),
