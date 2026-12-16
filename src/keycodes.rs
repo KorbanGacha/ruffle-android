@@ -370,6 +370,52 @@ pub fn key_tag_to_key_descriptor(tag: &str) -> Option<KeyDescriptor> {
             logical_key: LogicalKey::Named(NamedKey::Control),
             key_location: KeyLocation::Left,
         }),
-        _ => None,
+        "BACKSPACE" => Some(KeyDescriptor {
+            physical_key: PhysicalKey::Backspace,
+            logical_key: LogicalKey::Named(NamedKey::Backspace),
+            key_location: KeyLocation::Standard,
+        }),
+        "ENTER" => Some(KeyDescriptor {
+            physical_key: PhysicalKey::Enter,
+            logical_key: LogicalKey::Named(NamedKey::Enter),
+            key_location: KeyLocation::Standard,
+        }),
+        // Fallback: tag satu karakter apa pun (simbol, huruf besar, dll).
+        // LogicalKey::Character membawa karakter aslinya, jadi TextInput
+        // di lib.rs memasukkan karakter yang benar termasuk simbol/kapital.
+        _ => {
+            let mut chars = tag.chars();
+            match (chars.next(), chars.next()) {
+                (Some(c), None) => Some(KeyDescriptor {
+                    physical_key: match c {
+                        '`' | '~' => PhysicalKey::Backquote,
+                        '-' | '_' => PhysicalKey::Minus,
+                        '=' | '+' => PhysicalKey::Equal,
+                        '[' | '{' => PhysicalKey::BracketLeft,
+                        ']' | '}' => PhysicalKey::BracketRight,
+                        '\\' | '|' => PhysicalKey::Backslash,
+                        ';' | ':' => PhysicalKey::Semicolon,
+                        '\'' | '"' => PhysicalKey::Quote,
+                        ',' | '<' => PhysicalKey::Comma,
+                        '.' | '>' => PhysicalKey::Period,
+                        '/' | '?' => PhysicalKey::Slash,
+                        '!' => PhysicalKey::Digit1,
+                        '@' => PhysicalKey::Digit2,
+                        '#' => PhysicalKey::Digit3,
+                        '$' => PhysicalKey::Digit4,
+                        '%' => PhysicalKey::Digit5,
+                        '^' => PhysicalKey::Digit6,
+                        '&' => PhysicalKey::Digit7,
+                        '*' => PhysicalKey::Digit8,
+                        '(' => PhysicalKey::Digit9,
+                        ')' => PhysicalKey::Digit0,
+                        _ => PhysicalKey::Unknown,
+                    },
+                    logical_key: LogicalKey::Character(c),
+                    key_location: KeyLocation::Standard,
+                }),
+                _ => None,
+            }
+        }
     }
 }
