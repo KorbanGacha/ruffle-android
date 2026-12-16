@@ -303,7 +303,7 @@ async fn run(app: AndroidApp) {
                                     )
                                     .unwrap()
                                 };
-                                let movie_url = Url::parse("https://game.aq.com/game/gamefiles/Loader4.swf").unwrap();
+                                let movie_url = Url::parse("http://127.0.0.1:7411/game/gamefiles/grimlite-native.swf").unwrap();
                                 let player_id = PlayerId::new();
 
                                 let future_spawner = AndroidExecutor {
@@ -350,12 +350,12 @@ async fn run(app: AndroidApp) {
                                 .unwrap();
 
                                 if let Some(bytes) = bytes {
-                                    let movie = SwfMovieData::from_data(&bytes, "https://game.aq.com/game/gamefiles/Game4000r10.swf?sURL=https://game.aq.com/game/&loginURL=https://game.aq.com/game/api/login/now&sTitle=Frostval%202026!&sBG=Generic2.swf&sVersion=R0048&isWeb=false&isEU=false&doSignup=false".to_string(), None, None).unwrap();
+                                    let movie = SwfMovieData::from_data(&bytes, "http://127.0.0.1:7411/game/gamefiles/grimlite-native.swf?sURL=http://127.0.0.1:7411/game/&loginURL=http://127.0.0.1:7411/game/api/login/now&sTitle=Frostval%202026!&sBG=Generic2.swf&sVersion=R0048&isWeb=false&isEU=false&doSignup=false".to_string(), None, None).unwrap();
                                     player_lock.mutate_with_update_context(|context| {
                                         context.set_root_movie(movie);
                                     });
                                 } else {
-                                    player_lock.fetch_root_movie(url, vec![("base".to_string(), "https://game.aq.com/game/gamefiles/".to_string()), ("allowNetworking".to_string(), "all".to_string())], Box::new(|_| {}))
+                                    player_lock.fetch_root_movie(url, vec![("base".to_string(), "http://127.0.0.1:7411/game/gamefiles/".to_string()), ("allowNetworking".to_string(), "all".to_string())], Box::new(|_| {}))
                                 }
                                 player_lock.set_is_playing(true); // Desktop player will auto-play.
 
