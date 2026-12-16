@@ -350,7 +350,7 @@ async fn run(app: AndroidApp) {
                                 .unwrap();
 
                                 if let Some(bytes) = bytes {
-                                    let movie = SwfMovieData::from_data(&bytes, url, None, None).unwrap();
+                                    let movie = SwfMovieData::from_data(&bytes, "https://game.aq.com/game/gamefiles/grimlite-rev.swf".to_string(), None, None).unwrap();
                                     player_lock.mutate_with_update_context(|context| {
                                         context.set_root_movie(movie);
                                     });
