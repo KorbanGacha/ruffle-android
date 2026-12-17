@@ -66,3 +66,4 @@ jpegxr = ["ruffle_core/jpegxr"]
 
 # core fork rev: device poll patch
 # core fork rev: orphan cap patch
+# core fork rev: GC debt patch
