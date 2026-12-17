@@ -65,3 +65,4 @@ tokio = { version = "1.52.3", features = ["rt-multi-thread", "macros"]}
 jpegxr = ["ruffle_core/jpegxr"]
 
 # core fork rev: device poll patch
+# core fork rev: orphan cap patch
